@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PRリンク管理</title>
+<meta name="claude:search" content="おでかけスロットのPRリンク（アフィリエイト）を設定する管理画面。全国の都道府県ごとに絞り込める。行き先ごとにボタン名とリンクを入れ、ASPのコードを貼るとリンクと計測画像を自動で取り出す。入力内容から pr-links.js の中身を作ってコピーできる。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 作業用。静かで、迷わない
+   IDEA 店の裏にある、値札を書き換える台帳
+   PICTURE 行き先ごとの入力行と、設定済みの数のメーター
+   COLOUR 生成りの地、焦げ茶の文字、朱は見出しとボタンだけ、緑はPR設定済み
+   TYPE Dela Gothic One（見出し）+ Zen Kaku Gothic New
+   LAYOUT 上に進み具合と出力、下に入力の一覧。スマホは1列 */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d120b);--panel:light-dark(#fff,#2a1b12);--ink:light-dark(#2a1208,#fbead2);--sub:light-dark(#6e4b36,#c9a98c);--line:light-dark(#ecd3b0,#4a2c1c);--acc:light-dark(#d8321c,#ff6a4d);--ok:light-dark(#11705c,#5fd0b2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+.wrap{max-width:860px;margin:auto;padding:24px max(16px,4vw) 60px}
+h1{font:400 32px/1.1 "Dela Gothic One",sans-serif;margin:0;color:var(--acc)}
+h2{font:400 20px "Dela Gothic One",sans-serif;margin:32px 0 6px}
+.lead{color:var(--sub);margin:6px 0 0}
+.meter{display:flex;align-items:center;gap:12px;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.meter b{font:400 28px "Dela Gothic One",sans-serif;color:var(--ok);white-space:nowrap}
+.meter .bar{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+input,textarea,select{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:90px;resize:vertical;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.tools input{flex:1 1 220px}
+.tools select{flex:0 1 180px}
+button{font:700 15px "Zen Kaku Gothic New",sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--acc)}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.6fr);gap:8px 12px;align-items:start}
+.row.on{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.nm{font-weight:700;line-height:1.35}
+.nm small{display:block;color:var(--sub);font-weight:500;font-size:13px}
+.st{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-top:4px;background:var(--line);color:var(--sub)}
+.on .st{background:var(--ok);color:#fff}
+.msg{grid-column:1/-1;font-size:13px;color:var(--ok);margin:0}
+.msg.err{color:var(--acc)}
+.msg.warn:not(.err){color:light-dark(#9a5a00,#ffcf3a)}
+.px{font-size:12px;color:var(--sub);overflow-wrap:anywhere;margin-top:4px}
+label.h{font-size:13px;color:var(--sub);display:block;margin-bottom:2px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.steps{padding-left:1.3em;margin:6px 0 0}
+.steps li{margin:2px 0}
+.prev{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px;text-align:center;overflow:hidden}
+.prev img{max-width:100%;height:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>PRリンク管理</h1>
+<p class="lead">行き先ごとにリンクを入れると、結果カードに「PR」ボタンが出ます。ASP（A8.netなど）でコピーしたコードを、そのまま貼っても大丈夫です。</p>
+
+<div class="meter"><b id="cnt">0 / 0</b><div class="bar"><i id="bar"></i></div><span id="cntL">設定済み</span></div>
+
+<h2>使い方</h2>
+<ol class="steps">
+<li>下の一覧で、リンクを入れたい行き先の欄に、URLかASPのコードを貼る</li>
+<li>ボタンの文字に、リンク先のサービス名を入れる（例：アソビュー！でチケットを探す）。入れないとサイトに出ません</li>
+<li>いちばん下の「pr-links.js をコピー」を押す</li>
+<li>GitHubで <code>pr-links.js</code> を開き、鉛筆マークで中身を全部消して貼り付け、Commit する</li>
+</ol>
+<p class="lead">入力内容はこのブラウザに自動で下書き保存されます。</p>
+
+<h2>行き先のボタン</h2>
+<div class="tools">
+<select id="pf" aria-label="都道府県"></select>
+<input id="q" type="search" placeholder="行き先・エリアで検索" aria-label="検索">
+<select id="flt" aria-label="表示"><option value="">すべて</option><option value="on">設定済みだけ</option><option value="off">未設定だけ</option></select>
+</div>
+<div id="spots"></div>
+
+<h2>エリアの宿泊リンク</h2>
+<p class="lead">結果カードの下に「〇〇周辺のホテルを探す（PR）」として出ます。</p>
+<div id="areas"></div>
+
+<h2>結果の下のバナー</h2>
+<p class="lead">ASPのバナー用コード（&lt;a&gt;&lt;img&gt;…）をそのまま貼ります。すべての結果の下に1つ出ます。</p>
+<textarea id="banner" placeholder="例：<a href=&quot;https://px.a8.net/...&quot;><img src=&quot;https://www2.a8.net/...&quot;></a>" aria-label="バナーのコード"></textarea>
+<div class="prev" id="bprev" hidden></div>
+
+<h2>書き出し</h2>
+<div class="tools"><button id="copy" type="button">pr-links.js をコピー</button><button id="dl" type="button" class="sec">ファイルで保存</button><button id="reset" type="button" class="sec">下書きを消して元に戻す</button></div>
+<pre id="out"></pre>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="pr-links.js"></script>
+<script>
+{
+const {PREFS,REGIONS,DATA}=window.ODEKAKE;
+const FILE=JSON.parse(JSON.stringify(Object.assign({spots:{},areas:{},banner:""},window.PR_LINKS||{})));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)};
+const TN={1:"定番",2:"穴場",3:"激レア"};
+/* ボタンにリンク先のサービス名が入っているかの確認用 */
+const SERVICES=["アソビュー","じゃらん","楽天","一休","るるぶ","JTB","Yahoo!トラベル","HIS","OZmall","オズモール","Klook","KKday","Trip.com","ホットペッパー","食べログ","Booking.com","Expedia","エクスペディア","アクティビティジャパン","楽天トラベル"];
+const SHORT=/^(bit\.ly|t\.co|tinyurl\.com|is\.gd|ow\.ly|buff\.ly|cutt\.ly|x\.gd|amzn\.to|s\.id)$/i;
+const host=u=>{try{return new URL(u).hostname}catch(e){return""}};
+const ready=v=>!!(v&&v.url&&v.label&&!SHORT.test(host(v.url)));
+function check(v){
+  const w=[];if(!v||!v.url)return w;
+  let h="";try{h=new URL(v.url).hostname}catch(e){}
+  if(SHORT.test(h))w.push([1,"短縮URLは使えません（楽天などの規約で禁止）。ASPが発行した元のURLを貼ってください"]);
+  if(!v.label)w.push([1,"ボタンの文字を入れてください。入れるまでサイトには出ません"]);
+  else if(!SERVICES.some(n=>v.label.includes(n)))w.push([0,"ボタンの文字に、リンク先のサービス名を入れてください（例：アソビュー！でチケットを探す）"]);
+  return w;
+}
+let st;try{st=JSON.parse(localStorage.getItem("pr-draft"))}catch(e){}
+if(!st)st=JSON.parse(JSON.stringify(FILE));
+const save=()=>{try{localStorage.setItem("pr-draft",JSON.stringify(st))}catch(e){}};
+
+/* 貼られたものから、リンクと計測画像を取り出す */
+function parse(v){
+  v=v.trim();if(!v)return{url:"",pixel:""};
+  if(!/[<>]/.test(v))return /^https?:\/\//.test(v)?{url:v}:{err:"https:// で始まるURLか、ASPのコードを貼ってください"};
+  const d=new DOMParser().parseFromString(v,"text/html");
+  const a=d.querySelector("a[href]");
+  const px=[...d.querySelectorAll("img[src]")].find(i=>(i.getAttribute("width")==="1"&&i.getAttribute("height")==="1")||/0\.gif|impression|\/i\?|pixel/i.test(i.src));
+  if(!a)return{err:"リンク（<a href=…>）が見つかりませんでした"};
+  return{url:a.getAttribute("href"),pixel:px?px.getAttribute("src"):"",found:true};
+}
+
+const keyRows=[];
+for(const [pk,,ok] of PREFS){if(!ok||!DATA[pk])continue;const P=DATA[pk];
+  P.spots.forEach(s=>keyRows.push({k:pk+":"+s.n,kind:"spots",name:s.n,meta:P.name+"・"+s.a+"・"+TN[s.t],def:"例：アソビュー！でチケットを探す"}));
+  P.areas.forEach(([a])=>keyRows.push({k:pk+":"+a,kind:"areas",name:a,meta:P.name,def:"例：楽天トラベルで"+a+"のホテルを探す"}));
+}
+function rowHtml(r){
+  const v=st[r.kind][r.k]||{},on=ready(v),w=check(v);
+  return '<div class="row'+(on?" on":"")+'" data-k="'+esc(r.k)+'" data-kind="'+r.kind+'"><div class="nm">'+esc(r.name)+'<small>'+esc(r.meta)+'</small><span class="st">'+(on?"表示中":"未設定")+'</span></div>'+
+    '<div><label class="h">ボタンの文字</label><input class="lb" value="'+esc(v.label||"")+'" placeholder="'+esc(r.def)+'"></div>'+
+    '<div><label class="h">URL か ASPのコード</label><input class="u" value="'+esc(v.url||"")+'" placeholder="https://… または <a href=…>">'+
+    (v.pixel?'<div class="px">計測画像あり：'+esc(v.pixel)+'</div>':"")+'</div><p class="msg" hidden></p>'+w.map(([e,t])=>'<p class="msg warn'+(e?" err":"")+'">'+esc(t)+'</p>').join("")+'</div>';
+}
+function list(){
+  const q=$("q").value.trim(),f=$("flt").value;
+  const pf=$("pf").value,inP=r=>!pf||r.k.startsWith(pf+":");
+  const show=r=>r.kind==="spots"&&inP(r)&&(!q||(r.name+r.meta).includes(q))&&(!f||(f==="on")===ready(st.spots[r.k]));
+  $("spots").innerHTML=keyRows.filter(show).map(rowHtml).join("")||'<p class="lead">該当する行き先はありません。</p>';
+  $("areas").innerHTML=keyRows.filter(r=>r.kind==="areas"&&inP(r)).map(rowHtml).join("");
+}
+function meter(){
+  const sp=keyRows.filter(r=>r.kind==="spots"),n=sp.filter(r=>ready(st.spots[r.k])).length;
+  $("cnt").textContent=n+" / "+sp.length;$("bar").style.width=(sp.length?n/sp.length*100:0)+"%";
+}
+function out(){
+  const L=[];const ent=o=>Object.entries(o).filter(([,v])=>ready(v));
+  const line=([k,v])=>"    "+JSON.stringify(k)+":{label:"+JSON.stringify(v.label||"")+",url:"+JSON.stringify(v.url||"")+",pixel:"+JSON.stringify(v.pixel||"")+"}";
+  L.push("/* おでかけスロット：PRリンク（admin.html で作成） */","window.PR_LINKS={","  spots:{",ent(st.spots).map(line).join(",\n"),"  },","  areas:{",ent(st.areas).map(line).join(",\n"),"  },","  banner:"+JSON.stringify(st.banner||""),"};","");
+  $("out").textContent=L.join("\n");
+}
+function all(){list();meter();out();banner()}
+function banner(){const b=$("bprev");b.hidden=!st.banner;b.innerHTML=st.banner?'<small>プレビュー</small><br>'+st.banner:""}
+
+document.addEventListener("change",e=>{
+  const row=e.target.closest(".row");if(!row)return;
+  const k=row.dataset.k,kind=row.dataset.kind,cur=st[kind][k]||{label:"",url:"",pixel:""};
+  const msg=row.querySelector(".msg");msg.hidden=true;msg.classList.remove("err");
+  if(e.target.classList.contains("lb"))cur.label=e.target.value.trim();
+  if(e.target.classList.contains("u")){
+    const r=parse(e.target.value);
+    if(r.err){msg.textContent=r.err;msg.classList.add("err");msg.hidden=false;return}
+    cur.url=r.url;cur.pixel=r.pixel||"";
+    if(r.found){msg.textContent="コードからリンク"+(r.pixel?"と計測画像":"")+"を取り出しました";msg.hidden=false}
+  }
+  st[kind][k]=cur;save();
+  const m=msg.hidden?"":msg.textContent,isErr=msg.classList.contains("err");
+  list();meter();out();
+  const nr=document.querySelector('.row[data-k="'+CSS.escape(k)+'"] .msg');if(nr&&m){nr.textContent=m;nr.hidden=false;nr.classList.toggle("err",isErr)}
+});
+$("pf").innerHTML='<option value="">全都道府県</option>'+REGIONS.map(([r,l])=>'<optgroup label="'+esc(r)+'">'+l.filter(([k])=>DATA[k]).map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join("")+'</optgroup>').join("");
+$("pf").value="tokyo";
+$("q").oninput=list;$("flt").onchange=list;$("pf").onchange=list;
+$("banner").value=st.banner||"";
+$("banner").oninput=e=>{st.banner=e.target.value.trim();save();out();banner()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").textContent);toast("コピーしました")}catch(e){toast("コピーできませんでした。下の枠から選択してコピーしてください")}};
+$("dl").onclick=()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("out").textContent],{type:"text/javascript"}));a.download="pr-links.js";a.click();toast("保存しました")}catch(e){toast("この画面では保存できません。コピーを使ってください")}};
+$("reset").onclick=()=>{try{localStorage.removeItem("pr-draft")}catch(e){}st=JSON.parse(JSON.stringify(FILE));$("banner").value=st.banner||"";all();toast("pr-links.js の内容に戻しました")};
+all();
+}
+</script>
+</body>
+</html>

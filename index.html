@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おでかけスロット</title>
+<meta name="claude:search" content="スロットを回して今日の行き先を決める、スマホ向けのおでかけゲーム。全国47都道府県から、都道府県（またはエリア）・気分・行き先の3つのリールが止まり、定番・穴場・激レアのレア度つき結果カードが出る。カードは画像で保存・Xでシェアでき、引いた場所は都道府県ごとの図鑑に集まる。行き先ガチャ、旅先ルーレットのようなもの。">
+<meta name="description" content="押すだけで今日の行き先が決まる。全国47都道府県のおでかけスロット。激レアの穴場スポットも出る。図鑑を全部うめよう。">
+<meta property="og:title" content="おでかけスロット">
+<meta property="og:description" content="まわすだけで今日の行き先が決まる。激レアの穴場も出る。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 縁日の射的屋みたいに、にぎやかで少し昭和な遊び場
+   IDEA 商店街の店先に置かれた、ネオン看板つきのおでかけスロット筐体
+   PICTURE 3つのリール（エリア・気分・行き先）が回って止まる筐体と、レア度つきの結果カード
+   COLOUR 串カツ屋ののれんの朱、たこ焼きソースの焦げ茶、からしの黄、金はレア専用
+   TYPE Dela Gothic One（看板文字）+ Zen Kaku Gothic New
+   LAYOUT 幅430pxの筐体を中央に、PCでは左右に黄色い地。スマホは筐体が全面 */
+:root{color-scheme:light dark;--ground:light-dark(#ffc21a,#2a1406);--dot:light-dark(#f0a800,#3a1c08);--cab:light-dark(#d8321c,#a3220f);--cab2:light-dark(#b0230f,#7a180a);--panel:light-dark(#fff6e3,#24140c);--ink:light-dark(#2a1208,#fbead2);--sub:light-dark(#6e4b36,#c9a98c);--line:light-dark(#ecd3b0,#4a2c1c);--gold:#ffcf3a;--gold2:#e09a00;--pr:light-dark(#11705c,#5fd0b2);--r:#1f78d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--ground) radial-gradient(var(--dot) 1.6px,transparent 1.8px) 0 0/16px 16px;color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,"Hiragino Sans",sans-serif;overflow-x:clip}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stage{max-width:440px;margin:0 auto;min-height:100svh;background:var(--cab);box-shadow:0 0 0 6px var(--cab2)}
+@media(max-width:460px){.stage{box-shadow:none}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 0}
+.pref{appearance:none;border:2px solid #fff6;background:#0003 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 10px center;color:#fff;border-radius:999px;padding:8px 28px 8px 14px;font:700 15px "Zen Kaku Gothic New",sans-serif;min-height:40px}
+.pref option{color:#2a1208}
+.zbtn{background:#0003;border:2px solid #fff6;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;min-height:40px;cursor:pointer}
+.marq{margin:12px 16px 0;text-align:center;color:#fff}
+.marq h1{font:400 clamp(34px,10vw,44px)/1.05 "Dela Gothic One",sans-serif;margin:0;letter-spacing:-.02em;text-shadow:0 3px 0 var(--cab2),0 0 18px #ffde7a88}
+.marq h1 b{display:block;font-weight:400;color:var(--gold)}
+.marq p{margin:6px 0 0;font-size:14px;opacity:.95}
+.marq p b{color:var(--gold)}
+.marq .prnote{font-size:12px;opacity:.85;margin-top:2px}
+.lights{display:flex;justify-content:space-between;margin:12px 22px 0}
+.lights i{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.spinning .lights i{animation:blink .3s steps(2) infinite}
+.lights i:nth-child(2n){animation-delay:.15s}
+@keyframes blink{50%{background:#fff;box-shadow:0 0 12px #fff}}
+.cab{margin:10px 14px 0;background:var(--cab2);border-radius:22px;padding:12px;box-shadow:inset 0 3px 0 #0003}
+.reels{display:grid;grid-template-columns:.8fr .9fr 1.5fr;gap:8px}
+.reel{background:var(--panel);border-radius:12px;height:112px;display:grid;place-items:center;text-align:center;overflow:hidden;position:relative;box-shadow:inset 0 10px 14px -8px #0005,inset 0 -10px 14px -8px #0005}
+.reel small{position:absolute;top:6px;left:0;right:0;font-size:11px;color:var(--sub);font-weight:700}
+.reel b{display:block;padding:14px 6px 0;font:400 17px/1.25 "Dela Gothic One",sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.reel.big b{font-size:16px}
+.reel.roll b{animation:roll .09s linear infinite;filter:blur(.6px)}
+.reel.stop{animation:thud .25s ease-out}
+@keyframes roll{from{transform:translateY(-40%)}to{transform:translateY(40%)}}
+@keyframes thud{40%{transform:translateY(4px)}}
+.cond{margin:16px 14px 0;color:#fff}
+.cond summary{cursor:pointer;font-weight:700;font-size:15px;text-align:center;list-style:none;padding:10px;border:2px solid #fff7;border-radius:12px;min-height:44px}
+.cond summary::-webkit-details-marker{display:none}
+.cond summary::before{content:"▼ ";font-size:12px}
+.cond[open] summary::before{content:"▲ "}
+.cond .fix{background:var(--cab2);border-radius:16px;padding:12px}
+.fix{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin-top:12px;color:#fff}
+.fix label{font-size:13px;font-weight:700;opacity:.9}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid #fff7;background:transparent;color:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;min-height:34px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--cab2);border-color:#fff}
+.lever{display:block;width:calc(100% - 28px);margin:14px 14px 0;border:0;border-radius:18px;background:linear-gradient(var(--gold),var(--gold2));color:#3a1a00;font:400 26px/1 "Dela Gothic One",sans-serif;padding:18px 0 16px;box-shadow:0 6px 0 #9a5a00,0 10px 18px #0004;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.lever:active{transform:translateY(5px);box-shadow:0 1px 0 #9a5a00}
+.lever:disabled{filter:grayscale(.4);opacity:.75;cursor:default}
+.lever small{display:block;font:700 12px "Zen Kaku Gothic New",sans-serif;margin-top:6px;opacity:.8}
+.odds{display:flex;justify-content:center;gap:14px;color:#fff;font-size:12px;margin:12px 0 0;flex-wrap:wrap}
+.odds span{white-space:nowrap}
+.odds i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.t1{background:#fff}.t2{background:var(--r)}.t3{background:var(--gold)}
+.res{padding:18px 14px 6px;scroll-margin-top:8px}
+.card{position:relative;background:var(--panel);border-radius:20px;padding:18px 18px 16px;overflow:hidden;border:4px solid #fff;animation:rise .4s ease-out both}
+.card[data-t="2"]{border-color:var(--r)}
+.card[data-t="3"]{border-color:var(--gold);background:radial-gradient(circle at 50% 0,#ffe9a0,var(--panel) 60%)}
+:root[data-theme=dark] .card[data-t="3"]{background:radial-gradient(circle at 50% 0,#5a3a08,var(--panel) 60%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card[data-t="3"]{background:radial-gradient(circle at 50% 0,#5a3a08,var(--panel) 60%)}}
+@keyframes rise{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.badge{display:inline-block;font:400 14px "Dela Gothic One",sans-serif;padding:4px 12px;border-radius:999px;background:var(--ink);color:var(--panel)}
+.card[data-t="2"] .badge{background:var(--r);color:#fff}
+.card[data-t="3"] .badge{background:var(--gold);color:#3a1a00}
+.pct{float:right;font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.card h2{font:400 clamp(26px,7.5vw,32px)/1.15 "Dela Gothic One",sans-serif;margin:12px 0 4px;text-wrap:balance}
+.where{font-size:14px;color:var(--sub);font-weight:700;margin:0}
+.card p.d{margin:10px 0 0;font-size:16px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.links a,.links button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;border:0}
+.map{background:var(--ink);color:var(--panel)}
+.aff{background:var(--pr);color:#fff}
+.aff small{font-size:11px;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:500}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.acts button,.acts a{min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:grid;place-items:center;text-decoration:none;text-align:center;padding:4px}
+.snap{margin-top:12px;display:none;text-align:center;color:#fff;font-size:13px}
+.snap.on{display:block}
+.snap img{width:100%;border-radius:14px;display:block;margin-bottom:6px}
+.stay{color:#fff;font-size:14px;margin:12px 2px 0}
+.stay a{color:var(--gold);font-weight:700}
+.prban{margin-top:14px;background:var(--panel);border-radius:14px;padding:10px;text-align:center;overflow:hidden}
+.prban small{display:block;text-align:left;font-size:12px;color:var(--sub);margin-bottom:4px}
+.prban img{max-width:100%;height:auto}
+.ad{margin:16px 14px 0;background:var(--panel);border-radius:12px;padding:8px;display:none}
+.ad.on{display:block}
+.ad small{font-size:12px;color:var(--sub)}
+.zk{margin:18px 14px 0;background:var(--panel);border-radius:20px;padding:16px;scroll-margin-top:8px}
+.zk h2{font:400 20px "Dela Gothic One",sans-serif;margin:0}
+.zk .cnt{font-size:14px;color:var(--sub);margin:2px 0 10px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--cab)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.cell{border-radius:10px;border:2px solid var(--line);padding:6px;font-size:12px;line-height:1.3;min-height:56px;font-weight:700}
+.cell[data-t="2"].got{border-color:var(--r)}
+.cell[data-t="3"].got{border-color:var(--gold2);background:#ffcf3a33}
+.cell:not(.got){color:var(--sub);font-weight:500}
+.cell.pf{background:var(--panel);color:var(--sub);font-family:inherit;text-align:left;cursor:pointer;font-size:14px}
+.cell.pf.got{color:var(--ink);border-color:var(--cab)}
+.cell.pf.done{border-color:var(--gold2);background:#ffcf3a33}
+.cell em{display:block;font-style:normal;font-size:11px;color:var(--sub);font-weight:500}
+footer{padding:20px 18px 40px;color:#fff;font-size:13px;opacity:.95}
+footer a{color:#fff}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1208;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+.flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff7c0,#ffcf3a00 70%);opacity:0;z-index:8}
+.flash.on{animation:fl .9s ease-out}
+@keyframes fl{20%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="top">
+    <select class="pref" id="pref" aria-label="都道府県"></select>
+    <button class="zbtn" id="zgo" type="button">図鑑 <span id="zmini"></span></button>
+  </div>
+  <div class="marq">
+    <h1>おでかけ<b>スロット</b></h1>
+    <p>押すだけで、今日の行き先が決まる。</p>
+    <p class="prnote">本ページはプロモーションが含まれています</p>
+  </div>
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="cab">
+    <div class="reels">
+      <div class="reel" id="r0"><small>エリア</small><b>？</b></div>
+      <div class="reel" id="r1"><small>気分</small><b>？</b></div>
+      <div class="reel big" id="r2"><small>行き先</small><b>？</b></div>
+    </div>
+  </div>
+  <button class="lever" id="spin" type="button">まわす<small id="spinSub" hidden></small></button>
+  <div class="res" id="res" aria-live="polite"></div>
+  <details class="cond"><summary>条件をしぼる</summary>
+    <div class="fix">
+      <label id="labA">エリア</label><div class="seg" id="segA" role="group" aria-label="エリアを固定"></div>
+      <label>気分</label><div class="seg" id="segM" role="group" aria-label="気分を固定"></div>
+    </div>
+    <div class="odds" id="odds" aria-label="いまの条件での出現率"></div>
+  </details>
+  <div class="ad" id="ad"><small>広告</small><div id="adbox"></div></div>
+  <section class="zk" id="zk"><h2>おでかけ図鑑</h2><p class="cnt" id="zcnt"></p><div class="bar"><i id="zbar"></i></div><div class="grid" id="zgrid"></div></section>
+  <footer>
+    <p>当サイトはアフィリエイト広告（PR）を利用しています。「PR」と表示したリンクから予約・購入されると、運営者に報酬が支払われることがあります。</p>
+    <p>営業時間・休業日・料金は変わることがあります。お出かけ前に各施設の公式情報でご確認ください。</p>
+    <p><a href="privacy.html">プライバシーポリシー・お問い合わせ</a></p>
+  </footer>
+</div>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="pr-links.js"></script>
+<script>
+{
+/* ===== 設定：IDを入れたときだけ広告・解析を読み込みます ===== */
+const CONFIG={adsenseClient:"",adsenseSlot:"",ga4Id:"",siteName:"おでかけスロット"};
+
+/* ===== 全国のデータ。都道府県を足すときは PREFS に ready:true と DATA を追加 ===== */
+const {PREFS,REGIONS,MOODS,DATA}=window.ODEKAKE;
+const PR=Object.assign({spots:{},areas:{},banner:""},window.PR_LINKS||{});
+const W={1:70,2:25,3:5},TN={1:"定番",2:"穴場",3:"激レア"};
+const KEYS=Object.keys(DATA),ALL=KEYS.flatMap(k=>DATA[k].spots);
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)};
+const track=(n,p)=>{try{window.gtag&&gtag("event",n,p)}catch(e){}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* pk は "zenkoku"（全国おまかせ）か都道府県のキー */
+let pk="zenkoku",fixA="",fixM="",busy=false,cur=null;
+const Z=()=>pk==="zenkoku";
+/* 図鑑：昔の大阪版の記録（"osaka:..."）もそのまま使える */
+let got=new Set(store.get("zukan",[]));
+const id=s=>s.p+":"+s.n;
+const mapUrl=s=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.n+" "+DATA[s.p].name);
+const slugOf=(p,A)=>(DATA[p].areas.find(a=>a[0]===A)||[])[1];
+
+$("pref").innerHTML='<option value="zenkoku">全国おまかせ</option>'+REGIONS.map(([r,list])=>'<optgroup label="'+esc(r)+'">'+list.filter(([k])=>DATA[k]).map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join("")+'</optgroup>').join("");
+function go(k){pk=DATA[k]?k:"zenkoku";$("pref").value=pk;fixA="";store.set("pref",pk);setup();$("res").innerHTML="";for(const i of [0,1,2])reel(i,"？",true)}
+$("pref").onchange=e=>{go(e.target.value);history.replaceState(null,"","#"+pk)};
+
+function seg(el,list,val,set){
+  el.innerHTML=['<button type="button" data-v="" aria-pressed="'+(val==="")+'">おまかせ</button>'].concat(list.map(([t])=>'<button type="button" data-v="'+esc(t)+'" aria-pressed="'+(val===t)+'">'+esc(t)+'</button>')).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b||busy)return;for(const c of el.children)c.setAttribute("aria-pressed",String(c===b));set(b.dataset.v);sub()};
+}
+function sub(){const t=(fixA||fixM)?(fixA||"エリアおまかせ")+" ／ "+(fixM||"気分おまかせ"):"";$("spinSub").textContent=Z()&&fixM?"全国 ／ "+fixM:t;$("spinSub").hidden=!(fixA||fixM);odds()}
+
+/* 抽選できる組み合わせ（都道府県・エリア・気分）と、その重み
+   全国おまかせでは、行き先が多い都道府県（東京・大阪などの都心部）ほど出やすい */
+function triples(){
+  const out=[],ps=Z()?KEYS:[pk],Ms=fixM?[fixM]:MOODS.map(m=>m[0]);
+  for(const p of ps){const P=DATA[p],As=fixA&&!Z()?[fixA]:P.areas.map(a=>a[0]);
+    for(const A of As)for(const M of Ms){const pool=P.spots.filter(s=>s.a===A&&s.m.includes(M));if(pool.length)out.push({p,A,M,pool,w:(ps.length>1?P.spots.length/ALL.length:1)/As.length/Ms.length})}}
+  return out;
+}
+/* いまの条件での実際の出現率を計算して表示 */
+function odds(){
+  const T=triples(),tot=T.reduce((x,t)=>x+t.w,0),q={1:0,2:0,3:0};
+  for(const t of T){const sum=t.pool.reduce((x,s)=>x+W[s.t],0);for(const s of t.pool)q[s.t]+=t.w/tot*W[s.t]/sum}
+  const f=n=>T.length?(q[n]*100).toFixed(1)+"%":"-";
+  $("odds").innerHTML='<span><i class="t1"></i>定番 '+f(1)+'</span><span><i class="t2"></i>穴場 '+f(2)+'</span><span><i class="t3"></i>激レア '+f(3)+'</span>';
+}
+function setup(){
+  const z=Z();
+  $("labA").hidden=$("segA").hidden=z;
+  if(!z)seg($("segA"),DATA[pk].areas,fixA,v=>fixA=v);
+  seg($("segM"),MOODS,fixM,v=>fixM=v);
+  $("r0").querySelector("small").textContent=z?"都道府県":"エリア";
+  sub();zukan();
+}
+
+/* 抽選：都道府県→エリア→気分→レア度の重みで行き先 */
+function draw(){
+  const T=triples();if(!T.length)return null;
+  const tot=T.reduce((x,t)=>x+t.w,0);let r=Math.random()*tot;
+  const t=T.find(t=>(r-=t.w)<0)||T[T.length-1];
+  const sum=t.pool.reduce((x,s)=>x+W[s.t],0);let u=Math.random()*sum;
+  const s=t.pool.find(s=>(u-=W[s.t])<0)||t.pool[0];
+  return{p:t.p,A:t.A,M:t.M,s,pct:W[s.t]/sum*100};
+}
+function reel(i,text,stop){const r=$("r"+i);r.querySelector("b").textContent=text;r.classList.toggle("roll",!stop);if(stop){r.classList.remove("stop");void r.offsetWidth;r.classList.add("stop")}}
+
+function spin(){
+  if(busy)return;
+  const out=draw();if(!out){toast("この組み合わせの行き先はまだありません");return}
+  busy=true;$("spin").disabled=true;$("stage").classList.add("spinning");$("res").innerHTML="";
+  const z=Z(),src=z?ALL:DATA[pk].spots,ends=reduce?[0,0,0]:[z?900:700,1300,out.s.t===3?2400:1800];
+  const first=z?DATA[out.p].name:out.A;
+  const t0=performance.now();
+  const tick=now=>{
+    const e=now-t0;
+    reel(0,e<ends[0]?(z?DATA[rnd(KEYS)].name:rnd(DATA[pk].areas)[0]):first,e>=ends[0]);
+    reel(1,e<ends[1]?rnd(MOODS)[0]:out.M,e>=ends[1]);
+    if(e<ends[2]){reel(2,rnd(src).n,false);setTimeout(()=>requestAnimationFrame(tick),70)}
+    else{reel(2,out.s.n,true);done(out)}
+  };
+  requestAnimationFrame(tick);
+  track("spin",{pref:pk});
+}
+function done(o){
+  busy=false;$("spin").disabled=false;$("stage").classList.remove("spinning");
+  const isNew=!got.has(id(o.s));got.add(id(o.s));store.set("zukan",[...got]);
+  cur=o;card(o,isNew);zukan();
+  if(o.s.t===3&&!reduce){$("flash").classList.remove("on");void $("flash").offsetWidth;$("flash").classList.add("on")}
+  history.replaceState(null,"","#"+(Z()?"zenkoku":pk+"-"+slugOf(pk,o.A)));
+  track("result",{pref:o.p,area:o.A,mood:o.M,tier:o.s.t});
+}
+/* ASPの計測用1x1画像（A8.netなど）があれば一緒に置く */
+const pixel=L=>L&&L.pixel?'<img src="'+esc(L.pixel)+'" width="1" height="1" alt="" style="position:absolute;width:1px;height:1px;opacity:0">':"";
+function card(o,isNew){
+  const s=o.s,PN=DATA[o.p].name;
+  const L=PR.spots[o.p+":"+s.n],H=PR.areas[o.p+":"+o.A];
+  const aff=L&&L.url&&L.label?'<a class="aff" href="'+esc(L.url)+'" target="_blank" rel="sponsored noopener" data-spot="'+esc(s.n)+'">'+esc(L.label)+'<small>PR</small></a>'+pixel(L):"";
+  const stay=H&&H.url&&H.label?'<p class="stay">泊まりで行くなら：<a class="aff2" href="'+esc(H.url)+'" target="_blank" rel="sponsored noopener" data-spot="'+esc(o.A)+'">'+esc(H.label)+'</a>（PR）'+pixel(H)+'</p>':"";
+  const ban=PR.banner?'<div class="prban"><small>PR</small>'+PR.banner+'</div>':"";
+  $("res").innerHTML='<div class="card" data-t="'+s.t+'"><span class="badge">'+TN[s.t]+(isNew?"・NEW":"")+'</span><span class="pct">この条件で '+o.pct.toFixed(1)+'%</span>'+
+    '<h2>'+esc(s.n)+'</h2><p class="where">'+esc(PN)+'・'+esc(o.A)+' ／ '+esc(o.M)+'</p><p class="d">'+esc(s.d)+'</p>'+
+    '<div class="links"><a class="map" href="'+mapUrl(s)+'" target="_blank" rel="noopener">地図で見る</a>'+aff+'</div></div>'+
+    '<div class="acts"><a id="xs" target="_blank" rel="noopener">Xでシェア</a><button type="button" id="img">画像にする</button><button type="button" id="cp">リンクをコピー</button></div>'+
+    '<div class="snap" id="snap"></div>'+stay+ban;
+  const url=location.href.split("#")[0]+"#"+o.p+"-"+slugOf(o.p,o.A);
+  const text="今日の行き先は「"+s.n+"」（"+PN+"）でした【"+TN[s.t]+"】\n#おでかけスロット #"+PN;
+  $("xs").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url);
+  $("xs").onclick=()=>track("share",{via:"x"});
+  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(text+"\n"+url);toast("コピーしました")}catch(e){toast("コピーできませんでした")}track("share",{via:"copy"})};
+  $("img").onclick=snap;
+  $("res").scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
+}
+$("res").addEventListener("click",e=>{const a=e.target.closest("a.aff,a.aff2,.prban a");if(a)track("affiliate_click",{spot:a.dataset.spot||"banner"})});
+
+/* 結果カードを画像に（長押しで保存） */
+async function snap(){
+  const o=cur;if(!o)return;
+  try{await document.fonts.load('40px "Dela Gothic One"')}catch(e){}
+  const c=document.createElement("canvas"),w=1080,h=1350;c.width=w;c.height=h;const x=c.getContext("2d");
+  const col={1:"#2a1208",2:"#1f78d6",3:"#e09a00"}[o.s.t];
+  x.fillStyle="#d8321c";x.fillRect(0,0,w,h);
+  x.fillStyle="#b0230f";for(let i=0;i<w;i+=40)for(let j=0;j<h;j+=40){x.beginPath();x.arc(i,j,4,0,7);x.fill()}
+  x.fillStyle=o.s.t===3?"#fff1bf":"#fff6e3";rr(x,70,250,w-140,900,48);x.fill();
+  x.lineWidth=14;x.strokeStyle=o.s.t===1?"#fff":col;x.stroke();
+  x.fillStyle="#fff";x.textAlign="center";x.font='86px "Dela Gothic One",sans-serif';x.fillText("おでかけスロット",w/2,170);
+  x.fillStyle=col;rr(x,w/2-170,310,340,90,45);x.fill();
+  x.fillStyle=o.s.t===3?"#3a1a00":"#fff";x.font='54px "Dela Gothic One",sans-serif';x.fillText(TN[o.s.t],w/2,376);
+  x.fillStyle="#2a1208";x.font='44px "Zen Kaku Gothic New",sans-serif';x.fillText("今日の行き先は",w/2,500);
+  wrap(x,o.s.n,w/2,620,w-220,o.s.n.length>10?84:104);
+  x.fillStyle="#6e4b36";x.font='bold 44px "Zen Kaku Gothic New",sans-serif';x.fillText(DATA[o.p].name+"・"+o.A+" ／ "+o.M,w/2,960);
+  x.font='bold 36px "Zen Kaku Gothic New",sans-serif';x.fillText("この条件で出る確率 "+o.pct.toFixed(1)+"%",w/2,1040);
+  x.fillStyle="#fff";x.font='bold 40px "Zen Kaku Gothic New",sans-serif';x.fillText("あなたの今日の行き先は？",w/2,1260);
+  const im=new Image();im.alt="結果カード";im.src=c.toDataURL("image/png");
+  const sp=$("snap");sp.innerHTML="";sp.append(im,"画像を長押しして保存できます");sp.classList.add("on");
+  track("share",{via:"image"});
+}
+function rr(x,a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)}
+function wrap(x,t,cx,y,max,size){
+  x.font=size+'px "Dela Gothic One",sans-serif';const lines=[];let l="";
+  for(const ch of t){if(x.measureText(l+ch).width>max){lines.push(l);l=ch}else l+=ch}
+  lines.push(l);const lh=size*1.15,y0=y-(lines.length-1)*lh/2+size*.35;
+  lines.slice(0,3).forEach((s,i)=>x.fillText(s,cx,y0+i*lh));
+}
+
+/* 図鑑：全国のときは都道府県ごとの進み具合、県を選んでいるときはその県の行き先 */
+function zukan(){
+  const n=ALL.filter(s=>got.has(id(s))).length;
+  $("zmini").textContent=n+"/"+ALL.length;
+  if(Z()){
+    $("zcnt").textContent="全国の行き先 "+n+" / "+ALL.length+" 発見";
+    $("zbar").style.width=(n/ALL.length*100)+"%";
+    $("zgrid").innerHTML=REGIONS.flatMap(([,l])=>l).filter(([k])=>DATA[k]).map(([k,nm])=>{const sp=DATA[k].spots,g=sp.filter(s=>got.has(id(s))).length;return '<button type="button" class="cell pf'+(g?" got":"")+(g===sp.length?" done":"")+'" data-k="'+k+'"><em>'+g+' / '+sp.length+'</em>'+esc(nm)+'</button>'}).join("");
+  }else{
+    const all=DATA[pk].spots,m=all.filter(s=>got.has(id(s))).length;
+    $("zcnt").textContent=DATA[pk].name+"の行き先 "+m+" / "+all.length+" 発見";
+    $("zbar").style.width=(m/all.length*100)+"%";
+    $("zgrid").innerHTML=all.slice().sort((a,b)=>b.t-a.t).map(s=>{const g=got.has(id(s));return '<div class="cell'+(g?" got":"")+'" data-t="'+s.t+'"><em>'+TN[s.t]+'・'+esc(s.a)+'</em>'+(g?esc(s.n):"？？？")+'</div>'}).join("");
+  }
+}
+$("zgrid").onclick=e=>{const b=e.target.closest(".pf");if(!b||busy)return;go(b.dataset.k);history.replaceState(null,"","#"+pk);window.scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
+$("zgo").onclick=()=>$("zk").scrollIntoView({behavior:reduce?"auto":"smooth"});
+$("spin").onclick=spin;
+
+/* 直リンク：#zenkoku / #tokyo / #osaka-namba（エリア固定）。なければ前回の選択、初めての人は東京 */
+{const [p,a]=location.hash.slice(1).split("-");
+ if(DATA[p]){go(p);const A=DATA[p].areas.find(x=>x[1]===a);if(A){fixA=A[0];setup()}}
+ else if(p==="zenkoku")go("zenkoku");
+ else go(store.get("pref","tokyo"));}
+
+/* 広告・解析 */
+const load=src=>{const s=document.createElement("script");s.async=true;s.src=src;s.crossOrigin="anonymous";document.head.appendChild(s)};
+if(CONFIG.ga4Id){load("https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(CONFIG.ga4Id));window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",CONFIG.ga4Id)}
+if(CONFIG.adsenseClient&&CONFIG.adsenseSlot){
+  load("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(CONFIG.adsenseClient));
+  $("adbox").innerHTML='<ins class="adsbygoogle" style="display:block" data-ad-client="'+esc(CONFIG.adsenseClient)+'" data-ad-slot="'+esc(CONFIG.adsenseSlot)+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+  $("ad").classList.add("on");(window.adsbygoogle=window.adsbygoogle||[]).push({});
+}
+}
+</script>
+</body>
+</html>
